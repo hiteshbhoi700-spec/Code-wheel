@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Code Wheel: Cryptogram Game</title>
+<meta name="claude:search" content="A bright cryptogram puzzle game with a title screen, settings, and 100 unique levels from easy to very hard. Each number stands for a letter (A=1 to Z=26); solve word clues on a circular letter wheel to reveal a hidden quote. An ad appears after three wrong answers.">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#f4e6c4;--bg2:#fcf6e8;--tile:#f0e0bd;--tileb:#b79a62;--amber:#f7c75a;--amberb:#c9951f;--ink:#1c2a25;--teal:#1d3a33;--cream:#fbf3df;--mute:#7b6b4c;--ok:#3f9d78;--bad:#c8503f;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg2)}
+body{margin:0;background:linear-gradient(180deg,var(--bg1),var(--bg2) 60%);color:var(--ink);font-family:"Young Serif",Georgia,serif;min-height:100svh}
+button{font-family:inherit}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.scene{display:none;width:100%;max-width:440px;margin:0 auto;padding:16px 14px 28px;min-height:100svh}
+.scene.on{display:flex;flex-direction:column}
+.btn{border:0;border-radius:16px;background:var(--teal);color:var(--cream);font-size:22px;padding:15px 52px;cursor:pointer;box-shadow:0 4px 0 #0f221d}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f221d}
+.btn.alt{background:var(--tile);color:var(--ink);font-size:16px;padding:10px 20px;box-shadow:0 3px 0 var(--tileb)}
+.icon{width:46px;height:46px;border-radius:50%;border:2px solid var(--tileb);background:var(--cream);color:var(--ink);font-size:22px;cursor:pointer}
+#title{justify-content:center;align-items:center;text-align:center;position:relative}
+#gear{position:absolute;top:14px;right:14px}
+#title h1{font-size:56px;line-height:1;margin:0 0 20px;font-weight:400;color:var(--teal)}
+.demo{display:flex;gap:8px;justify-content:center;margin-bottom:38px}
+.demo div{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 13px "Space Mono",monospace;color:var(--mute)}
+.demo b{width:44px;height:52px;border-radius:9px;background:var(--amber);border:2px solid var(--amberb);color:var(--ink);display:grid;place-items:center;font:400 27px "Young Serif",Georgia,serif}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.top h2{margin:0;font-size:24px;flex:1;font-weight:400}
+.tier{margin:20px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.tier b{font-size:20px;font-weight:400}.tier span{color:var(--mute);font:700 13px "Space Mono",monospace}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.lv{aspect-ratio:1;border:2px solid var(--tileb);border-radius:12px;background:var(--tile);color:var(--ink);font-size:18px;cursor:pointer}
+.lv.done{background:var(--ok);border-color:#2b7a5b;color:#fff}
+.lv.cur{background:var(--amber);border-color:var(--amberb)}
+.lv[disabled]{opacity:.4;cursor:default}
+#lvl{color:var(--mute);font-size:15px;text-align:right;flex:1}
+#hearts{font-size:20px;letter-spacing:2px;color:var(--bad)}
+#quote{display:flex;flex-wrap:wrap;gap:12px 16px;justify-content:center;padding:6px 0 14px}
+.word{display:flex;gap:3px}
+.t{width:24px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ch{width:24px;height:30px;border-radius:6px;background:var(--tile);border:2px solid var(--tileb);display:grid;place-items:center;font-size:17px;color:var(--ink)}
+.ch.on{background:var(--amber);border-color:var(--amberb);animation:pop .25s}
+.n{font:700 11px "Space Mono",monospace;color:var(--ink)}
+@keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
+#clue{background:var(--teal);color:var(--cream);border-radius:18px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 18px}
+#ctext{font-size:22px;line-height:1.15}
+#slots{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.s{display:flex;flex-direction:column;align-items:center;gap:2px}
+.sb{width:34px;height:42px;border-radius:8px;background:#fff7e0;color:var(--ink);display:grid;place-items:center;font-size:22px}
+.s .n{color:var(--cream)}
+#clue.shake{animation:sh .3s}
+#clue.good{outline:3px solid var(--ok)}
+@keyframes sh{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#wheel{position:relative;width:320px;height:320px;margin:0 auto;border-radius:50%;background:radial-gradient(circle,#fbf0d4 0 20%,#f2e2bc 100%);border:3px solid var(--tileb);box-shadow:0 8px 0 #d8c08a;flex:none}
+.ring{position:absolute;left:50%;top:50%;border-radius:50%;border:2px solid var(--tileb);transform:translate(-50%,-50%)}
+.k{position:absolute;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:10px;border:0;background:transparent;color:var(--ink);font-size:27px;cursor:pointer;padding:0}
+.k:active{background:var(--amber)}
+#del{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:0;background:var(--teal);color:var(--cream);font-size:16px;cursor:pointer}
+#msg{text-align:center;min-height:24px;margin:20px 0 0;color:var(--mute);font-size:15px;font-family:Georgia,serif}
+#win{display:none;gap:10px;justify-content:center;margin-top:10px}
+.ov{position:fixed;inset:0;background:rgba(50,36,10,.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.ov.on{display:flex}
+.card{background:var(--cream);border:2px solid var(--tileb);border-radius:20px;padding:22px;width:100%;max-width:360px;text-align:center}
+.card h3{margin:0 0 14px;font-size:24px;font-weight:400}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--tileb);font-size:17px}
+.sw{width:50px;height:28px;border-radius:14px;border:2px solid var(--tileb);background:var(--tile);position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:left .15s}
+.sw.on{background:var(--ok)}.sw.on::after{left:24px;background:#fff}
+.adbox{height:170px;border-radius:12px;background:repeating-linear-gradient(45deg,var(--tile),var(--tile) 12px,#f7ebcc 12px,#f7ebcc 24px);display:grid;place-items:center;color:var(--mute);margin:10px 0 16px;font-family:Georgia,serif}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section class="scene on" id="title">
+  <button class="icon" id="gear" aria-label="Settings">&#9881;</button>
+  <h1>Code Wheel</h1>
+  <div class="demo"><div><b>C</b>3</div><div><b>O</b>15</div><div><b>D</b>4</div><div><b>E</b>5</div></div>
+  <div><button class="btn" id="start">Start</button></div>
+</section>
+
+<section class="scene" id="levels">
+  <div class="top"><button class="icon" id="lback" aria-label="Back">&larr;</button><h2>Choose a level</h2></div>
+  <div id="list"></div>
+</section>
+
+<section class="scene" id="game">
+  <div class="top"><button class="icon" id="gback" aria-label="Back to levels">&larr;</button><span id="hearts"></span><span id="lvl"></span></div>
+  <div id="quote" aria-label="Secret quote"></div>
+  <div id="clue"><div id="ctext"></div><div id="slots"></div></div>
+  <div id="wheel"><div class="ring" style="width:300px;height:300px;border:0"></div><div class="ring" style="width:220px;height:220px"></div><div class="ring" style="width:136px;height:136px"></div><button id="del" aria-label="Delete last letter">&#9003;</button></div>
+  <p id="msg"></p>
+  <div id="win"><button class="btn alt" id="lst">Levels</button><button class="btn" id="next" style="font-size:17px;padding:12px 28px">Next level</button></div>
+</section>
+
+<div class="ov" id="set"><div class="card">
+  <h3>Settings</h3>
+  <div class="row"><span>Unlock all levels</span><button class="sw" id="swUnlock" aria-label="Unlock all levels"></button></div>
+  <div class="row"><span>Reset progress</span><button class="btn alt" id="reset">Reset</button></div>
+  <p style="margin:18px 0 0"><button class="btn alt" id="sclose">Close</button></p>
+</div></div>
+
+<div class="ov" id="ad"><div class="card">
+  <h3>Ad</h3>
+  <p style="margin:0;color:var(--mute);font-family:Georgia,serif">3 wrong answers. Watch this ad to continue.</p>
+  <div class="adbox">Your ad appears here</div>
+  <button class="btn alt" id="adclose" disabled>Wait 5</button>
+</div></div>
+
+<script>
+/* 25 unique quotes per tier = 100 unique levels */
+const TIERS=[
+ {n:"Easy",rev:.45,decoy:1,q:["LIFE IS GOOD","BE YOURSELF","LOVE WINS","STAY STRONG","NEVER GIVE UP","KEEP SMILING","TIME HEALS","HOPE NEVER DIES","DREAMS COME TRUE","BE KIND","TRUST YOURSELF","STAY HUMBLE","DREAM BIG","LIVE AND LEARN","JUST BREATHE","SMILE MORE","FOLLOW YOUR HEART","SEIZE THE DAY","BE BRAVE","LAUGH OFTEN","WORK HARD","STAY CURIOUS","LET IT GO","ENJOY THE RIDE","HAVE FAITH"]},
+ {n:"Medium",rev:.3,decoy:4,q:["THE BEST IS YET TO COME","LIFE IS WHAT YOU MAKE IT","KNOWLEDGE IS POWER","PRACTICE MAKES PERFECT","FORTUNE FAVORS THE BOLD","SMALL STEPS BIG DREAMS","PATIENCE IS A VIRTUE","EVERY DAY IS A NEW START","HONESTY IS THE BEST POLICY","BETTER LATE THAN NEVER","LESS IS MORE","BELIEVE YOU CAN","TIME IS MONEY","KINDNESS COSTS NOTHING","THIS TOO SHALL PASS","SLOW AND STEADY WINS","BE THE CHANGE","LOVE KNOWS NO LIMITS","SILENCE IS GOLDEN","FAMILY COMES FIRST","CHASE YOUR DREAMS","HARD WORK PAYS OFF","GOOD THINGS TAKE TIME","WALK YOUR OWN PATH","EVERY STORY HAS A HERO"]},
+ {n:"Hard",rev:.12,decoy:7,q:["ACTIONS SPEAK LOUDER THAN WORDS","WHERE THERE IS A WILL THERE IS A WAY","A ROLLING STONE GATHERS NO MOSS","THE EARLY BIRD CATCHES THE WORM","DO WHAT YOU LOVE AND LOVE WHAT YOU DO","DONT COUNT THE DAYS MAKE THE DAYS COUNT","A PICTURE IS WORTH A THOUSAND WORDS","ALL THAT GLITTERS IS NOT GOLD","BIRDS OF A FEATHER FLOCK TOGETHER","EVERY CLOUD HAS A SILVER LINING","FORGIVE AND FORGET","THE PEN IS MIGHTIER THAN THE SWORD","YOU ONLY LIVE ONCE","A FRIEND IN NEED IS A FRIEND INDEED","NO PAIN NO GAIN","WHAT GOES AROUND COMES AROUND","DONT JUDGE A BOOK BY ITS COVER","ROME WAS NOT BUILT IN A DAY","LOOK BEFORE YOU LEAP","FAILURE IS THE STEPPING STONE TO SUCCESS","THE SKY IS THE LIMIT","KEEP YOUR FACE TOWARD THE SUNSHINE","WHEN LIFE GIVES YOU LEMONS MAKE LEMONADE","HOME IS WHERE THE HEART IS","WISDOM BEGINS IN WONDER"]},
+ {n:"Very hard",rev:0,decoy:9,q:["FALL SEVEN TIMES AND STAND UP EIGHT","IT ALWAYS SEEMS IMPOSSIBLE UNTIL IT IS DONE","SUCCESS IS NOT FINAL FAILURE IS NOT FATAL","THE ONLY WAY TO DO GREAT WORK IS TO LOVE WHAT YOU DO","THE JOURNEY OF A THOUSAND MILES BEGINS WITH A SINGLE STEP","THE FUTURE BELONGS TO THOSE WHO BELIEVE IN THE BEAUTY OF THEIR DREAMS","IN THE MIDDLE OF DIFFICULTY LIES OPPORTUNITY","YOU MISS ONE HUNDRED PERCENT OF THE SHOTS YOU DONT TAKE","THE ONLY IMPOSSIBLE JOURNEY IS THE ONE YOU NEVER BEGIN","WHATEVER YOU ARE BE A GOOD ONE","WHAT WE THINK WE BECOME","HAPPINESS IS NOT BY CHANCE BUT BY CHOICE","THE BEST TIME TO PLANT A TREE WAS TWENTY YEARS AGO","EVERYTHING YOU CAN IMAGINE IS REAL","BE YOURSELF EVERYONE ELSE IS ALREADY TAKEN","DO NOT WATCH THE CLOCK DO WHAT IT DOES KEEP GOING","IMAGINATION IS MORE IMPORTANT THAN KNOWLEDGE","A SMOOTH SEA NEVER MADE A SKILLFUL SAILOR","COURAGE IS NOT THE ABSENCE OF FEAR BUT TRIUMPH OVER IT","THE HARDER I WORK THE LUCKIER I GET","IF YOU CAN DREAM IT YOU CAN DO IT","LIFE BEGINS AT THE END OF YOUR COMFORT ZONE","NOTHING GREAT WAS EVER ACHIEVED WITHOUT ENTHUSIASM","TURN YOUR WOUNDS INTO WISDOM","THE SECRET OF GETTING AHEAD IS GETTING STARTED"]}
+];
+const WORDS={DOG:"Not a cat",CAT:"Not a dog",SUN:"Shines by day",MOON:"Glows at night",TEA:"Hot drink from leaves",KEY:"Opens a lock",FEW:"Not many",HAT:"Worn on the head",LIE:"Opposite of truth",ICE:"Frozen water",OUT:"Opposite of in",YES:"Opposite of no",BED:"You sleep on it",CAR:"Drives on the road",JAM:"Spread on bread",VAN:"Big box vehicle",QUIZ:"Test of knowledge",ZOO:"Place with animals",JAZZ:"Music style",BOX:"Cardboard container",WAX:"Candle material",KIWI:"Fuzzy green fruit",PEN:"Writes with ink",RAIN:"Falls from clouds",SNOW:"White winter flakes",FISH:"Swims in water",GOLD:"Yellow metal",LAMP:"Gives light",HOT:"Opposite of cold",BIRD:"Has wings and feathers",DUCK:"Quacks",YARN:"Wool thread",MILK:"White drink from cows",HOME:"Where you live",CAKE:"Birthday treat",EGG:"Breakfast from a hen",PIG:"Oink says it",FROG:"Green jumper",WIND:"Moving air",ZERO:"Nothing in numbers",APPLE:"Red fruit",SHIP:"Sails the sea",TREE:"Has leaves and a trunk",STAR:"Twinkles in the sky",BOOK:"You read it",RING:"Worn on a finger",DOOR:"You open it to enter",CLOCK:"Tells the time",FLOWER:"Blooms in a garden",WATER:"You drink it",HONEY:"Sweet from bees",PIZZA:"Cheesy Italian dish",LION:"King of the jungle",CHAIR:"You sit on it",GREEN:"Color of grass"};
+const $=id=>document.getElementById(id);
+const num=c=>c.charCodeAt(0)-64;
+let S={done:0,all:false};
+try{const s=JSON.parse(localStorage.getItem("cw")||"null");if(s)S=s}catch(e){}
+const save=()=>{try{localStorage.setItem("cw",JSON.stringify(S))}catch(e){}};
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function show(id){document.querySelectorAll(".scene").forEach(s=>s.classList.toggle("on",s.id===id))}
+
+$("start").onclick=()=>{renderList();show("levels")};
+$("lback").onclick=()=>show("title");
+$("gback").onclick=()=>{renderList();show("levels")};
+$("lst").onclick=$("gback").onclick;
+$("gear").onclick=()=>{$("swUnlock").classList.toggle("on",S.all);$("set").classList.add("on")};
+$("sclose").onclick=()=>$("set").classList.remove("on");
+$("swUnlock").onclick=()=>{S.all=!S.all;$("swUnlock").classList.toggle("on",S.all);save()};
+$("reset").onclick=()=>{S.done=0;save();$("set").classList.remove("on")};
+
+function renderList(){
+  const L=$("list");L.innerHTML="";
+  TIERS.forEach((t,ti)=>{
+    const h=document.createElement("div");h.className="tier";
+    h.innerHTML="<b>"+t.n+"</b><span>Levels "+(ti*25+1)+" to "+(ti*25+25)+"</span>";L.appendChild(h);
+    const g=document.createElement("div");g.className="grid";
+    for(let i=1;i<=25;i++){
+      const n=ti*25+i,b=document.createElement("button");
+      b.className="lv"+(n<=S.done?" done":n===S.done+1?" cur":"");
+      b.textContent=n;b.disabled=!(S.all||n<=S.done+1);
+      b.onclick=()=>play(n);g.appendChild(b);
+    }
+    L.appendChild(g);
+  });
+}
+
+function build(n){
+  const ti=Math.floor((n-1)/25),T=TIERS[ti],r=rng(n*7919+13);
+  const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const quote=T.q[(n-1)%25];
+  const letters=shuf([...new Set(quote.replace(/ /g,""))]);
+  const pre=Math.min(Math.floor(letters.length*T.rev),letters.length-1);
+  const known=new Set(letters.slice(0,pre));
+  const missing=new Set(letters.slice(pre));
+  let bank=shuf(Object.keys(WORDS)),clues=[];
+  while(missing.size){
+    let best=null,bs=0;
+    for(const w of bank){const s=[...new Set(w)].filter(c=>missing.has(c)).length;if(s>bs){bs=s;best=w}}
+    if(!best)break;
+    clues.push(best);[...best].forEach(c=>missing.delete(c));bank=bank.filter(w=>w!==best);
+  }
+  const pool=new Set(clues.flatMap(w=>[...w]));
+  const extra=shuf([..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].filter(c=>!pool.has(c)));
+  for(let i=0;i<T.decoy&&pool.size<26;i++)pool.add(extra[i]);
+  return{quote,known,clues,wheel:shuf([...pool])};
+}
+
+let G;
+function play(n){
+  const b=build(n);
+  G={n,quote:b.quote,known:b.known,clues:b.clues,wheel:b.wheel,ci:0,typed:[],wrong:0};
+  $("lvl").textContent=TIERS[Math.floor((n-1)/25)].n+" · Level "+n;
+  $("win").style.display="none";$("msg").textContent="Tap letters on the wheel to answer the clue.";
+  const q=$("quote");q.innerHTML="";
+  G.quote.split(" ").forEach(w=>{
+    const d=document.createElement("div");d.className="word";
+    [...w].forEach(c=>{const t=document.createElement("div");t.className="t";t.innerHTML='<div class="ch" data-l="'+c+'"></div><div class="n">'+num(c)+'</div>';d.appendChild(t)});
+    q.appendChild(d);
+  });
+  hearts();reveal(false);buildWheel();showClue();show("game");
+}
+function hearts(){$("hearts").textContent="♥".repeat(3-G.wrong)+"♡".repeat(G.wrong)}
+/* letters are scattered around the three rings, each ring turned by a random angle with a little jitter */
+function buildWheel(){
+  document.querySelectorAll(".k").forEach(k=>k.remove());
+  const L=G.wheel,N=L.length,inner=N>=14?4:3,mid=Math.round((N-inner)*.4),out=N-inner-mid;
+  let i=0;
+  [[out,130,12],[mid,88,9],[inner,44,6]].forEach(([c,rad,jit])=>{
+    const off=Math.random()*Math.PI*2;
+    for(let j=0;j<c;j++,i++){
+      const a=off+(j/c)*2*Math.PI+(Math.random()-.5)*(0.5/c*2),rr=rad+(Math.random()-.5)*jit;
+      const b=document.createElement("button");
+      b.className="k";b.textContent=L[i];
+      b.style.left=(160+rr*Math.cos(a))+"px";b.style.top=(160+rr*Math.sin(a))+"px";
+      b.onclick=()=>press(b.textContent);$("wheel").appendChild(b);
+    }
+  });
+}
+function showClue(){
+  if(G.ci>=G.clues.length){win();return}
+  const a=G.clues[G.ci];G.typed=[];
+  $("ctext").textContent=WORDS[a];$("clue").classList.remove("good");
+  $("slots").innerHTML=[...a].map((c,k)=>'<div class="s"><div class="sb" id="sb'+k+'"></div><div class="n">'+num(c)+'</div></div>').join("");
+}
+function press(c){
+  const a=G.clues[G.ci];if(!a||G.typed.length>=a.length||$("ad").classList.contains("on"))return;
+  G.typed.push(c);$("sb"+(G.typed.length-1)).textContent=c;
+  if(G.typed.length===a.length)setTimeout(check,150);
+}
+function check(){
+  const a=G.clues[G.ci];
+  if(G.typed.join("")===a){
+    [...a].forEach(c=>G.known.add(c));reveal(true);
+    $("clue").classList.add("good");$("msg").textContent="Correct! "+a+" unlocked new letters.";
+    G.ci++;setTimeout(showClue,700);
+  }else{
+    const c=$("clue");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");
+    G.wrong++;hearts();
+    G.typed=[];[...a].forEach((_,k)=>$("sb"+k).textContent="");
+    if(G.wrong>=3){$("msg").textContent="";showAd()}else $("msg").textContent="Not quite. "+(3-G.wrong)+" tries left.";
+  }
+}
+function reveal(anim){
+  document.querySelectorAll(".ch").forEach(e=>{
+    if(G.known.has(e.dataset.l)&&!e.classList.contains("on")){e.textContent=e.dataset.l;e.classList.add("on");if(!anim)e.style.animation="none"}
+  });
+}
+function win(){
+  $("ctext").textContent="Quote decoded!";$("slots").innerHTML="";
+  $("msg").textContent=G.n<100?"Level "+G.n+" complete!":"You finished all 100 levels!";
+  if(G.n>S.done){S.done=G.n;save()}
+  $("next").style.display=G.n<100?"":"none";$("win").style.display="flex";
+}
+$("next").onclick=()=>play(G.n+1);
+$("del").onclick=()=>{if(G.typed.length){$("sb"+(G.typed.length-1)).textContent="";G.typed.pop()}};
+
+let timer;
+function showAd(){
+  $("ad").classList.add("on");let t=5;const b=$("adclose");b.disabled=true;b.textContent="Wait "+t;
+  clearInterval(timer);
+  timer=setInterval(()=>{t--;if(t<=0){clearInterval(timer);b.disabled=false;b.textContent="Close ad and continue"}else b.textContent="Wait "+t},1000);
+}
+$("adclose").onclick=()=>{$("ad").classList.remove("on");G.wrong=0;hearts();$("msg").textContent="Lives restored. Keep going!"};
+</script>
+</body>
+</html>
